@@ -1,12 +1,10 @@
-import 'dart:math';
-
 class TransactionModel {
   final int? id;
   final String title;
   final double amount;
   final String category;
   final DateTime date;
-  final Type type;
+  final TransactionType type;
 
   TransactionModel({
     this.id,
@@ -35,9 +33,9 @@ class TransactionModel {
       amount: (map['amount'] as num).toDouble(),
       category: map['category'] as String,
       date: DateTime.parse(map['date'] as String),
-      type: Type.values.firstWhere((e) => e.name == map['type']),
+      type: TransactionType.values.firstWhere((e) => e.name == map['type']),
     );
   }
 }
 
-enum Type { income, expense }
+enum TransactionType { income, expense }
