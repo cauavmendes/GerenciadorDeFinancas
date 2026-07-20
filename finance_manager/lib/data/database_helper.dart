@@ -45,7 +45,7 @@ class DatabaseHelper {
 
   Future<List<TransactionModel>> getAllTransactions() async {
     final db = await database;
-    final maps = await db.query('transactions');
+    final maps = await db.query('transactions', orderBy: 'date DESC');
     return List.generate(maps.length, (i) => TransactionModel.fromMap(maps[i]));
   }
 }
