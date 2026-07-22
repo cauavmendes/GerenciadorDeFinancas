@@ -1,4 +1,5 @@
 import 'package:finance_manager/data/models/transaction_model.dart';
+import 'package:finance_manager/presentation/providers/selected_month_provider.dart';
 import 'package:finance_manager/presentation/providers/transaction_summary_provider.dart';
 import 'package:finance_manager/presentation/providers/transactions_provider.dart';
 import 'package:flutter/material.dart';
@@ -17,6 +18,7 @@ class HomePage extends ConsumerWidget {
     );
     final transactions = ref.watch(transactionsProvider);
     final summary = ref.watch(transactionSummaryProvider);
+    final selectedMonth = ref.watch(selectedMonthProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Finance manager')),
       body: transactions.when(
@@ -37,24 +39,69 @@ class HomePage extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Saldo'),
-                      Text(currencyFormatter.format(summary.balance)),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Column(
-                            children: [
-                              const Text('Receitas'),
-                              Text(
-                                currencyFormatter.format(summary.totalIncome),
-                              ),
-                            ],
+                          IconButton(
+                            onPressed: () {
+                              final previousMonth = DateTime(
+                                selectedMonth.year,
+                                selectedMonth.month - 1,
+                                1,
+                              );
+                              ref.read(selectedMonthProvider.notifier).state =
+                                  previousMonth;
+                            },
+                            icon: const Icon(Icons.chevron_left),
                           ),
-                          Column(
+                          Text(
+                            DateFormat(
+                              'MMMM yyyy',
+                              'pt_BR',
+                            ).format(selectedMonth),
+                          ),
+                          IconButton(
+                            onPressed: () {
+                              final nextMonth = DateTime(
+                                selectedMonth.year,
+                                selectedMonth.month + 1,
+                                1,
+                              );
+                              ref.read(selectedMonthProvider.notifier).state =
+                                  nextMonth;
+                            },
+                            icon: const Icon(Icons.chevron_right),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Saldo'),
+                          Text(currencyFormatter.format(summary.balance)),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text('Despesas'),
-                              Text(
-                                currencyFormatter.format(summary.totalExpense),
+                              Column(
+                                children: [
+                                  const Text('Receitas'),
+                                  Text(
+                                    currencyFormatter.format(
+                                      summary.totalIncome,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Column(
+                                children: [
+                                  const Text('Despesas'),
+                                  Text(
+                                    currencyFormatter.format(
+                                      summary.totalExpense,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
