@@ -1,4 +1,6 @@
 import 'package:finance_manager/data/database_helper.dart';
+import 'package:finance_manager/data/models/category_model.dart';
+import 'package:finance_manager/presentation/providers/categories_provider.dart';
 import 'package:finance_manager/presentation/providers/transactions_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,7 +19,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _valueController = TextEditingController();
-  final TextEditingController _categoryController = TextEditingController();
+  CategoryModel? _selectedCategory;
   TransactionType _selectedType = TransactionType.income;
   DateTime _selectedDate = DateTime.now();
 
@@ -25,12 +27,13 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   void dispose() {
     _titleController.dispose();
     _valueController.dispose();
-    _categoryController.dispose();
+
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final categoriesAsync = ref.watch(categoriesProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Adicionar Transação')),
       body: Padding(
@@ -68,15 +71,36 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                   },
                 ),
                 const SizedBox(height: 15),
-                TextFormField(
-                  controller: _categoryController,
-                  decoration: const InputDecoration(labelText: 'Categoria'),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Informe uma categoria';
-                    }
-                    return null;
+                categoriesAsync.when(
+                  data: (categories) {
+                    final filteredCategories = categories
+                        .where((category) => category.type == _selectedType)
+                        .toList();
+
+                    return DropdownButtonFormField<CategoryModel>(
+                      value: _selectedCategory,
+                      items: filteredCategories.map((category) {
+                        return DropdownMenuItem(
+                          value: category,
+                          child: Text(category.name),
+                        );
+                      }).toList(),
+                      onChanged: (value) {
+                        setState(() {
+                          _selectedCategory = value;
+                        });
+                      },
+                      validator: (value) {
+                        if (value == null) {
+                          return 'Selecione uma categoria';
+                        }
+                        return null;
+                      },
+                      decoration: const InputDecoration(labelText: 'Categoria'),
+                    );
                   },
+                  loading: () => const CircularProgressIndicator(),
+                  error: (error, stack) => Text('Erro: $error'),
                 ),
                 const SizedBox(height: 15),
                 SegmentedButton<TransactionType>(
@@ -94,6 +118,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                   onSelectionChanged: (Set<TransactionType> newSelection) {
                     setState(() {
                       _selectedType = newSelection.first;
+                      _selectedCategory = null;
                     });
                   },
                 ),
@@ -121,7 +146,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                       final transaction = TransactionModel(
                         title: _titleController.text,
                         amount: double.parse(_valueController.text),
-                        category: _categoryController.text,
+                        categoryId: _selectedCategory!.id!,
                         date: _selectedDate,
                         type: _selectedType,
                       );
