@@ -1,11 +1,14 @@
 import 'package:finance_manager/data/models/transaction_model.dart';
+import 'package:finance_manager/presentation/providers/categories_provider.dart';
 import 'package:finance_manager/presentation/providers/selected_month_provider.dart';
 import 'package:finance_manager/presentation/providers/transaction_summary_provider.dart';
 import 'package:finance_manager/presentation/providers/transactions_provider.dart';
+import 'package:finance_manager/presentation/widgets/expense_pie_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:finance_manager/presentation/screens/add_transaction_screen.dart';
+import 'package:collection/collection.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
@@ -19,6 +22,7 @@ class HomePage extends ConsumerWidget {
     final transactions = ref.watch(transactionsProvider);
     final summary = ref.watch(transactionSummaryProvider);
     final selectedMonth = ref.watch(selectedMonthProvider);
+    final categories = ref.watch(categoriesProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Finance manager')),
       body: transactions.when(
@@ -105,6 +109,8 @@ class HomePage extends ConsumerWidget {
                               ),
                             ],
                           ),
+                          const SizedBox(height: 16),
+                          const ExpensePieChart(),
                         ],
                       ),
                     ],
@@ -116,20 +122,30 @@ class HomePage extends ConsumerWidget {
                   itemCount: transactions.length,
                   itemBuilder: (context, index) {
                     final transaction = transactions[index];
+
+                    final category = categories.value?.firstWhereOrNull(
+                      (category) => category.id == transaction.categoryId,
+                    );
+
+                    if (category == null) {
+                      return const ListTile(
+                        title: Text('Categoria não encontrada'),
+                      );
+                    }
+
                     final valorFormatado =
                         transaction.type == TransactionType.income
                         ? "+${currencyFormatter.format(transaction.amount)}"
                         : "-${currencyFormatter.format(transaction.amount)}";
+
                     final corValor = transaction.type == TransactionType.income
                         ? Colors.green
                         : Colors.red;
-                    final icone = transaction.type == TransactionType.income
-                        ? Icons.arrow_upward
-                        : Icons.arrow_downward;
+
                     return ListTile(
-                      leading: Icon(icone, color: corValor),
+                      leading: Icon(category.icon, color: category.color),
                       title: Text(transaction.title),
-                      subtitle: Text(transaction.category),
+                      subtitle: Text(category.name),
                       trailing: Text(
                         valorFormatado,
                         style: TextStyle(color: corValor),
