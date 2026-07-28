@@ -2,7 +2,7 @@ class TransactionModel {
   final int? id;
   final String title;
   final double amount;
-  final String category;
+  final int categoryId;
   final DateTime date;
   final TransactionType type;
 
@@ -10,7 +10,7 @@ class TransactionModel {
     this.id,
     required this.title,
     required this.amount,
-    required this.category,
+    required this.categoryId,
     required this.date,
     required this.type,
   });
@@ -20,7 +20,7 @@ class TransactionModel {
       'id': id,
       'title': title,
       'amount': amount,
-      'category': category,
+      'category_id': categoryId,
       'date': date.toIso8601String(),
       'type': type.name,
     };
@@ -31,7 +31,7 @@ class TransactionModel {
       id: map['id'] as int?,
       title: map['title'] as String,
       amount: (map['amount'] as num).toDouble(),
-      category: map['category'] as String,
+      categoryId: map['category_id'] as int,
       date: DateTime.parse(map['date'] as String),
       type: TransactionType.values.firstWhere((e) => e.name == map['type']),
     );
