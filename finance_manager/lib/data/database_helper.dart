@@ -1,4 +1,6 @@
+import 'package:finance_manager/data/models/category_model.dart';
 import 'package:finance_manager/data/models/transaction_model.dart';
+import 'package:finance_manager/data/seed/default_categories.dart';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -32,10 +34,24 @@ class DatabaseHelper {
         title TEXT NOT NULL,
         amount REAL NOT NULL,
         date TEXT NOT NULL,
-        category TEXT NOT NULL,
+        category_id INTEGER NOT NULL,
         type TEXT NOT NULL
       )
     ''');
+
+    await db.execute('''
+      CREATE TABLE categories (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        icon_code_point INTEGER NOT NULL,
+        color_value INTEGER NOT NULL,
+        type TEXT NOT NULL
+      )
+    ''');
+
+    for (final category in defaultCategories) {
+      await db.insert('categories', category.toMap());
+    }
   }
 
   Future<int> insertTransaction(TransactionModel transaction) async {
@@ -70,5 +86,30 @@ class DatabaseHelper {
     );
 
     return List.generate(maps.length, (i) => TransactionModel.fromMap(maps[i]));
+  }
+
+  Future<List<CategoryModel>> getCategories() async {
+    final db = await database;
+
+    final maps = await db.query('categories', orderBy: 'name ASC');
+
+    return List.generate(maps.length, (i) => CategoryModel.fromMap(maps[i]));
+  }
+
+  Future<CategoryModel?> getCategoryById(int id) async {
+    final db = await database;
+
+    final maps = await db.query(
+      'categories',
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+
+    if (maps.isEmpty) {
+      return null;
+    }
+
+    return CategoryModel.fromMap(maps.first);
   }
 }
